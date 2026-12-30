@@ -1,1 +1,56 @@
-123
+name: Deploy with Ansible
+
+on:
+  # Ручной запуск из вкладки Actions на GitHub с возможностью выбрать плейбук
+  workflow_dispatch:
+    inputs:
+      playbook:
+        description: 'Путь к плейбуку для запуска'
+        required: true
+        default: 'playbook.yml'
+        type: string
+
+  # Автозапуск при пуше в main (раскомментируйте 4 строки ниже, если нужно)
+  # push:
+  #   branches:
+  #     - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    # Подключаем ваше окружение с секретами SSH_HOST, SSH_USER, SSH_PRIVATE_KEY
+    environment: aeza-vm1
+
+    steps:
+      - name: Скачать код репозитория
+        uses: actions/checkout@v4
+
+      - name: Установить Ansible
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ansible
+
+      - name: Настроить SSH и inventory
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+
+          # Формируем временный inventory-файл из секретов окружения
+          cat <<EOF > inventory.ini
+          [aeza]
+          aeza-vm1 ansible_host=$SSH_HOST ansible_user=$SSH_USER ansible_ssh_private_key_file=~/.ssh/id_ed25519
+          EOF
+
+      - name: Запустить Ansible-плейбук
+        env:
+          # Отключаем запрос "Are you sure you want to continue connecting? (yes/no)"
+          ANSIBLE_HOST_KEY_CHECKING: "False"
+        run: |
+          PLAYBOOK="${{ github.event.inputs.playbook || 'playbook.yml' }}"
+          ansible-playbook -i inventory.ini "$PLAYBOOK"
