@@ -7,7 +7,7 @@ on:
       playbook:
         description: 'Путь к плейбуку для запуска'
         required: true
-        default: 'playbook.yml'
+        default: 'ansible/playbooks/aeza/ping.yml'
         type: string
 
   # Автозапуск при пуше в main (раскомментируйте 4 строки ниже, если нужно)
@@ -52,5 +52,5 @@ jobs:
           # Отключаем запрос "Are you sure you want to continue connecting? (yes/no)"
           ANSIBLE_HOST_KEY_CHECKING: "False"
         run: |
-          PLAYBOOK="${{ github.event.inputs.playbook || 'playbook.yml' }}"
+          PLAYBOOK="${{ github.event.inputs.playbook || 'ansible/playbooks/aeza/ping.ymlS' }}"
           ansible-playbook -i inventory.ini "$PLAYBOOK"
